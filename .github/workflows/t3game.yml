@@ -96,6 +96,8 @@ jobs:
     name: Types, lint and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      demo: ${{ steps.build.outputs.digest }}
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
       VP_REMOTE_CACHE: "off"
@@ -112,7 +114,13 @@ jobs:
       - run: vp run check
       - run: vp run knip:check
       - run: vp run i18n:check
-      - run: vp test run evals/workflow-authoring/ apps/server/src/workflows/ --maxWorkers=2
+      - run: node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+      - run: vp test run evals/workflow-authoring/ apps/server/src/workflows/ t3game/runtime/ --maxWorkers=2
+      - name: Build and play the offline example
+        id: build
+        run: |
+          node t3game/build.ts t3game/examples/bell-grove "$RUNNER_TEMP/bell-grove.html"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/bell-grove.html" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
       - run: git diff --exit-code
 
   gate:
@@ -130,20 +138,32 @@ jobs:
 
   deliver:
     name: Deliver verified workflow
-    needs: gate
+    needs: [gate, verify]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'surfertas/t3game'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Package the tested revision
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+      - run: vp install --frozen-lockfile --ignore-scripts --filter @t3game/studio
+      - run: node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+      - name: Reproduce the tested game and package the source
+        env:
+          DIGEST: ${{ needs.verify.outputs.demo }}
         run: |
           mkdir release
-          cp t3game/workflows/create-game.ts LICENSE .github/README.md release/
+          node t3game/build.ts t3game/examples/bell-grove release/bell-grove.html
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          echo "$DIGEST  release/bell-grove.html" | sha256sum -c -
+          git archive --format=zip -o release/studio-source.zip HEAD t3game LICENSE .github/README.md pnpm-lock.yaml pnpm-workspace.yaml
           cd release
-          sha256sum create-game.ts LICENSE README.md > SHA256SUMS
+          sha256sum bell-grove.html studio-source.zip > SHA256SUMS
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

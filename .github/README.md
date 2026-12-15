@@ -4,13 +4,29 @@ Turn a game idea into a playable browser game. Give it a premise, then get a loc
 
 **Unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code).** Independent of T3 Tools, Inc., which does not maintain, sponsor or endorse this project. The inherited clients are upstream source. This fork has no branded desktop or mobile releases.
 
-## Make a game
+## Play the example
 
-Start with the [native workflow](../t3game/workflows/create-game.ts) for the T3 server. It uses your project's configured provider, permissions, threads and workflow history. Runs use your agent account. Choose a provider that can create files and test browser input.
+Download the **t3game** artifact from a successful [main build](https://github.com/surfertas/t3game/actions/workflows/t3game.yml?query=branch%3Amain). Verify the files with `shasum -a 256 -c SHA256SUMS` and open `bell-grove.html`. Move crystals with the arrow keys and press Space to cast, or tap the controls. Light at least 35 lanterns in one cast.
 
-1. Start a server with **Settings → Labs → Workflows** enabled. In Workflows → Definitions, add the contents of [create-game.ts](../t3game/workflows/create-game.ts). For a checkout running from source, use the development command below instead.
-2. Add a dedicated, writable folder as a project for games. Use its absolute path on the server. Keep your games outside this checkout.
-3. Start **create-game** from Workflows or use the CLI on the host. Replace the example path. Use a fresh lowercase slug for each game.
+## Build locally
+
+From a checkout of this fork with [Vite+ installed](../docs/operations/00_development.md), run these commands in the repository root.
+
+```sh
+vp i --frozen-lockfile
+node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+node t3game/build.ts t3game/examples/bell-grove bell-grove.html
+```
+
+The [Effect CLI](../t3game/build.ts) accepts a source folder and a new output filename. It plays the game in two isolated, offline Chromium contexts before writing the file. The export includes Phaser and its MIT license. The player needs only a browser.
+
+## Make a game with agents
+
+The [create-game workflow](../t3game/workflows/phaser.ts) uses your T3 project's provider, permissions and agent threads. Runs use your agent account. Choose a provider that can edit files and independently play a game in a browser.
+
+1. After installing dependencies and Chromium, start the development server as shown below. Enable **Settings → Labs → Workflows** in that profile. Keep the workflow and runtime folders together. The original v1 definition stays available for unfinished runs.
+2. Add a dedicated, writable games folder as a project outside this checkout. Use its absolute path on the server.
+3. Start **create-game** from Workflows or use the CLI on the host with that server’s profile. Replace the example path. Use a fresh lowercase slug and key for each new game.
 
 ```sh
 t3 workflow start create-game --input '{
@@ -22,11 +38,17 @@ t3 workflow start create-game --input '{
 
 Run `t3 workflow show <run-id>` to see the outcome. A completed run returns the file path, controls and playtest observations. Open `bell-grove/index.html` locally to play. Anyone can play the finished game without an agent account. Nothing is deployed.
 
-## What counts as done
+## How a game passes
 
-A builder creates one offline game in a new folder. A separate thread tries the controls, goal and restart in a browser. The workflow checks for a nonempty regular file and compares its SHA-256 digest before and after review. The browser observations come from the reviewer. The digest only establishes that the file stayed the same between checks.
+A builder writes [game.js](../t3game/examples/bell-grove/game.js) and [game.json](../t3game/examples/bell-grove/game.json). Define a Phaser 4.3 `GameScene` for a 960 × 540 canvas with embedded assets. Set the registry key `phase` to `ready` at startup and reset, and `won` on success. Describe two independent winning sequences in the manifest using Playwright key names and canvas tap coordinates. Each sequence can use up to 64 discrete actions. Use R and the declared restart tap to reset. The first adapter targets games that do not need precise timing.
 
-A missing game or a reported defect goes back to the original builder for one repair. A fresh review follows a successful repair. A blocked playtest, a changed build or an unresolved defect stops the run. Reusing the same key retrieves the same run. To iterate on an existing game, continue its builder thread.
+The server bundles the scene as text. Chromium runs that bundle with its sandbox enabled, networking disabled and a restrictive content security policy. Playwright checks for visible changes, a win and a restart on each route. Page errors or unexpected requests fail the test. The workflow allows one repair. A separate reviewer must play the game and report a concrete observation. The workflow checks the exported file hash after review. These checks cover the specified paths. Other solutions and the quality of the experience still need human playtesting.
+
+## CI and delivery
+
+The fork's [workflow](workflows/t3game.yml) runs on pushes, pull requests, weekly and on demand. It checks the frozen dependency graph for high and critical advisories, scans commits with Gitleaks, lints the workflow, runs CodeQL, checks types and formatting, looks for unused code, checks translations and exercises the workflow and browser tests. CodeQL reports repository findings and blocks high or critical findings in the game layer. Vendored references under `.repos` are outside the installed dependency graph.
+
+The required checks protect main. Admins have no bypass. A green main push rebuilds and replays Bell Grove, compares the exact SHA-256 digest with the tested output and delivers a 14-day artifact with the game, source snapshot and checksums. This workflow does not deploy to external hosts or app stores.
 
 ## Develop the fork
 
@@ -40,7 +62,7 @@ Open the pairing URL printed by the runner. Enable Workflows for that profile. U
 
 ## Inherit upstream changes
 
-The game workflow lives under `t3game/`. The fork uses the upstream server, clients and provider adapters directly. The project README lives in `.github/` so merges can retain upstream's root documentation.
+The game workflow and runtime live under `t3game/`. The fork uses the upstream server, clients and provider adapters directly. The project README lives in `.github/` so merges can retain upstream's root documentation.
 
 For a fresh clone, add the upstream remote once with `git remote add upstream https://github.com/pingdotgg/t3code.git`. To review an update from a clean main branch, run the following.
 
@@ -50,7 +72,8 @@ git switch -c sync/upstream-$(git rev-parse --short upstream/main)
 git merge upstream/main
 vp i
 vp run check:changed origin/main
-vp test run evals/workflow-authoring/t3game.test.ts
+node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+vp test run evals/workflow-authoring/ apps/server/src/workflows/ t3game/runtime/
 ```
 
 After reviewing the changes and testing a game, fast-forward main to the sync branch and push it to your fork. Upgrades are deliberate merges. No scheduled process changes main.
