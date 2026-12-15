@@ -9,6 +9,9 @@ on:
   schedule:
     - cron: "23 4 * * 1"
 
+env:
+  T3GAME_BROWSER: chrome
+
 permissions:
   contents: read
 
@@ -61,7 +64,7 @@ jobs:
   codeql:
     name: CodeQL
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 50
     permissions:
       contents: read
       security-events: write
@@ -114,7 +117,7 @@ jobs:
       - run: vp run check
       - run: vp run knip:check
       - run: vp run i18n:check
-      - run: node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+      - run: google-chrome --version
       - run: vp test run evals/workflow-authoring/ apps/server/src/workflows/ t3game/runtime/ --maxWorkers=2
       - name: Build and play the offline example
         id: build
@@ -152,7 +155,7 @@ jobs:
           cache: false
           run-install: false
       - run: vp install --frozen-lockfile --ignore-scripts --filter @t3game/studio
-      - run: node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
+      - run: google-chrome --version
       - name: Reproduce the tested game and package the source
         env:
           DIGEST: ${{ needs.verify.outputs.demo }}

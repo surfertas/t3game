@@ -78,7 +78,7 @@ async function run(browser: Browser, html: string, plan: Plan, touch: boolean) {
 }
 
 export async function playtest(html: string, plan: Plan, signal?: AbortSignal) {
-  const browser = await chromium.launch({ chromiumSandbox: true, timeout: 15_000 });
+  const browser = await launchBrowser();
   const abort = () => {
     void browser.close().catch(() => undefined);
   };
@@ -92,4 +92,13 @@ export async function playtest(html: string, plan: Plan, signal?: AbortSignal) {
     signal?.removeEventListener("abort", abort);
     await browser.close();
   }
+}
+
+// Ubuntu runners grant sandbox namespaces to system Chrome via AppArmor.
+export function launchBrowser() {
+  return chromium.launch({
+    ...(process.env.T3GAME_BROWSER === "chrome" ? { channel: "chrome" } : {}),
+    chromiumSandbox: true,
+    timeout: 15_000,
+  });
 }
