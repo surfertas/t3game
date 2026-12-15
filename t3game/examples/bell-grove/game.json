@@ -1,12 +1,23 @@
 {
   "title": "Bell Grove",
-  "controls": "Use the left and right arrows or tap the arrows to move a crystal. Press Space or tap Cast to light at least 35 lanterns. R resets the grove.",
+  "controls": "Use the arrow keys or tap arrows to split the crystals. Press Space or tap Brew or Light. Press P to switch pets and R to reset the split.",
   "keys": ["ArrowRight", "ArrowRight", "Space"],
   "taps": [
-    { "x": 615, "y": 445 },
-    { "x": 615, "y": 445 },
-    { "x": 615, "y": 445 },
-    { "x": 817, "y": 445 }
+    {
+      "x": 615,
+      "y": 445
+    },
+    {
+      "x": 615,
+      "y": 445
+    },
+    {
+      "x": 817,
+      "y": 445
+    }
   ],
-  "restart": { "x": 817, "y": 445 }
+  "restart": {
+    "x": 817,
+    "y": 445
+  }
 }

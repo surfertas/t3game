@@ -80,14 +80,14 @@ it("repairs a broken Phaser build before review and binds the review to the play
             );
             return { reply: "Repaired" };
           }
-          return { output: { verdict: "pass", observation: "Pip evolved after 35 lanterns." } };
+          return { output: { verdict: "pass", observation: "Pip gained 5 HP after brewing a tonic." } };
         },
         check: (world) =>
           world.server(
             Effect.fn(function* (workflows) {
               const { runId } = yield* workflows.start(
                 "create-game",
-                { project, slug: "grove", idea: "Light 35 lanterns" },
+                { project, slug: "grove", idea: "Brew a tonic for Pip" },
                 { idempotencyKey: "grove" },
               );
               const run = yield* world.reaches(workflows, runId, "completed", "stopped", "paused");

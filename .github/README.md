@@ -6,7 +6,11 @@ Turn a game idea into a playable browser game. Give it a premise, then get a loc
 
 ## Play the example
 
-Download the **t3game** artifact from a successful [main build](https://github.com/surfertas/t3game/actions/workflows/t3game.yml?query=branch%3Amain). Verify the files with `shasum -a 256 -c SHA256SUMS` and open `bell-grove.html`. Move crystals with the arrow keys and press Space to cast, or tap the controls. Light at least 35 lanterns in one cast.
+Download the **t3game** artifact from a successful [main build](https://github.com/surfertas/t3game/actions/workflows/t3game.yml?query=branch%3Amain). Verify the files with `shasum -a 256 -c SHA256SUMS` and open `bell-grove.html`. Move crystals with the arrow keys and press Space, or tap the controls. Split the supply to brew a tonic. Later, shape lantern fields around ice to keep your dragon warm. Switch between Pip, Fern and Nova with P or **Switch pet**.
+
+Each win heals your companion and adds 2 maximum HP. Three wins unlock Frost Guard, which blocks the first miss on each trip. Six unlock the Sun Orb for stronger healing. After two first-try wins on current challenges, the next rule unlocks. Every fourth trip revisits familiar ground. Two misses reveal more of the quantities and ease the next regular challenge once you succeed.
+
+Each companion loses 1 HP per 8 cumulative hours away, including when the tab is hidden or another pet is active. The game uses the device clock and settles elapsed time on return. At zero, brew a small tonic to wake the dragon with its upgrades intact. Saves live in browser storage. Keep the file at the same path and use one tab in the same browser profile. Storage restrictions or clearing browser data can prevent progress from carrying over.
 
 ## Build locally
 
@@ -17,6 +21,8 @@ vp i --frozen-lockfile
 node t3game/node_modules/playwright-core/cli.js install --only-shell chromium
 node t3game/build.ts t3game/examples/bell-grove bell-grove.html
 ```
+
+On Linux hosts that limit browser namespaces, install system Chrome and set `T3GAME_BROWSER=chrome` for the server and CLI. Both launch modes require browser sandboxing.
 
 The [Effect CLI](../t3game/build.ts) accepts a source folder and a new output filename. It plays the game in two isolated, offline Chromium contexts before writing the file. The export includes Phaser and its MIT license. The player needs only a browser.
 
