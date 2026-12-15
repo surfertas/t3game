@@ -80,7 +80,9 @@ it("repairs a broken Phaser build before review and binds the review to the play
             );
             return { reply: "Repaired" };
           }
-          return { output: { verdict: "pass", observation: "Pip gained 5 HP after brewing a tonic." } };
+          return {
+            output: { verdict: "pass", observation: "Pip gained 5 HP after brewing a tonic." },
+          };
         },
         check: (world) =>
           world.server(
